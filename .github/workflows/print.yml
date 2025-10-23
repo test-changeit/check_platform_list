@@ -1,0 +1,30 @@
+name: for debug
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  plan:
+    name: Plan matrix from PLATFORM_LIST
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.mk.outputs.matrix }}
+    steps:
+      - id: mk
+        shell: bash
+        run: |
+          PLAT_LIST="${{ vars.PLATFORM_LIST || 'linux/amd64' }}"
+          PLAT_LIST="${PLAT_LIST//[[:space:]]/}"
+          INCLUDE="["; SEP=""
+          IFS=',' read -ra ARR <<< "$PLAT_LIST"
+          for P in "${ARR[@]}"; do
+            [ -z "$P" ] && continue
+            ARCH=$(echo "$P" | sed 's|^linux/||; s|/||g')
+            INCLUDE+="${SEP}{\"platform\":\"$P\",\"arch_tag\":\"$ARCH\"}"
+            SEP=","
+          done
+          INCLUDE+="]"
+          # echo "matrix={\"include\":$INCLUDE}" >> "$GITHUB_OUTPUT"
+          echo "matrix={\"include\":$INCLUDE}"
